@@ -3,9 +3,6 @@
 # 按 Ctrl+C 自动清理全部进程。
 set -o pipefail
 
-LOW_NOISE_BIAS="$HOME/my_work_space/catkin_ws/src/metavision_driver/config/imx646_low_noise.bias"
-DEFAULT_RAW_BIAS="$HOME/my_work_space/catkin_ws/src/metavision_driver/config/imx646_default.bias"
-
 BIND_ADDRESS="192.168.144.108"
 PORT="8554"
 WIDTH="0"
@@ -17,7 +14,8 @@ PROFILE="4"
 DISPLAY_TYPE="fast_time_slice"
 ACCUM_MS="15.0"
 MAX_RENDER_BYTES="1200000"
-BIAS_FILE="$LOW_NOISE_BIAS"
+BIAS_MODE="low"
+CUSTOM_BIAS_FILE=""
 TRAIL_FILTER="false"
 TRAIL_TYPE="trail"
 TRAIL_THRESHOLD="5000"
@@ -39,31 +37,38 @@ usage() {
 
 while (( $# )); do
   case "$1" in
-    -h|--help)              usage; exit 0 ;;
-    --bind-address)         BIND_ADDRESS="$2"; shift 2 ;;
-    --port)                 PORT="$2"; shift 2 ;;
-    --width)                WIDTH="$2"; shift 2 ;;
-    --height)               HEIGHT="$2"; shift 2 ;;
-    --fps)                  FPS="$2"; shift 2 ;;
-    --bitrate)              BITRATE="$2"; shift 2 ;;
-    --max-qp)               MAX_QP="$2"; shift 2 ;;
-    --profile)              PROFILE="$2"; shift 2 ;;
-    --display-type)         DISPLAY_TYPE="$2"; shift 2 ;;
-    --accum-ms)             ACCUM_MS="$2"; shift 2 ;;
-    --max-render-bytes)     MAX_RENDER_BYTES="$2"; shift 2 ;;
-    --bias-file)            BIAS_FILE="$2"; shift 2 ;;
-    --low-noise|--low-bias) BIAS_FILE="$LOW_NOISE_BIAS"; shift ;;
-    --raw-bias|--default-bias) BIAS_FILE="$DEFAULT_RAW_BIAS"; shift ;;
-    --trail-filter)         TRAIL_FILTER="true"; shift ;;
-    --trail-type)           TRAIL_TYPE="$2"; shift 2 ;;
-    --trail-threshold)      TRAIL_THRESHOLD="$2"; shift 2 ;;
-    --view)                 VIEW=1; shift ;;
-    --reconfigure)          RECONFIG=1; shift ;;
+    -h|--help)                 usage; exit 0 ;;
+    --bind-address)            BIND_ADDRESS="$2"; shift 2 ;;
+    --port)                    PORT="$2"; shift 2 ;;
+    --width)                   WIDTH="$2"; shift 2 ;;
+    --height)                  HEIGHT="$2"; shift 2 ;;
+    --fps)                     FPS="$2"; shift 2 ;;
+    --bitrate)                 BITRATE="$2"; shift 2 ;;
+    --max-qp)                  MAX_QP="$2"; shift 2 ;;
+    --profile)                 PROFILE="$2"; shift 2 ;;
+    --display-type)            DISPLAY_TYPE="$2"; shift 2 ;;
+    --accum-ms)                ACCUM_MS="$2"; shift 2 ;;
+    --max-render-bytes)        MAX_RENDER_BYTES="$2"; shift 2 ;;
+    --bias-file)               BIAS_MODE="custom"; CUSTOM_BIAS_FILE="$2"; shift 2 ;;
+    --low-noise|--low-bias)    BIAS_MODE="low"; shift ;;
+    --raw-bias|--default-bias) BIAS_MODE="raw"; shift ;;
+    --trail-filter)            TRAIL_FILTER="true"; shift ;;
+    --trail-type)              TRAIL_TYPE="$2"; shift 2 ;;
+    --trail-threshold)         TRAIL_THRESHOLD="$2"; shift 2 ;;
+    --view)                    VIEW=1; shift ;;
+    --reconfigure)             RECONFIG=1; shift ;;
     *) echo "未知参数: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
 source "$HOME/my_work_space/EVK5/env.sh"
+
+DRIVER_PKG_DIR="$(rospack find metavision_driver)"
+case "$BIAS_MODE" in
+  low)    BIAS_FILE="${DRIVER_PKG_DIR}/config/imx646_low_noise.bias" ;;
+  raw)    BIAS_FILE="${DRIVER_PKG_DIR}/config/imx646_default.bias" ;;
+  custom) BIAS_FILE="$CUSTOM_BIAS_FILE" ;;
+esac
 
 PIDS=()
 cleanup() {
