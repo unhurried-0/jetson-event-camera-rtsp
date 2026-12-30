@@ -106,3 +106,14 @@ jetson-event-camera-rtsp/
     ├── 02_DAVIS346_驱动安装与自动曝光优化指南.md       # libcaer 编译、rosdep 离线源与自动曝光补丁
     └── 03_厂商相机ROS包修改汇总.md                    # 跨包全部修改记录与还原方法
 ```
+
+---
+
+## 六、机载本地日常开发与 Git 同步模式
+
+如果你希望机载端修改代码/脚本后能直接 `git push` 同步回这 3 个仓库（无需维护两份副本），推荐采用 **单份源码实时 Git 布局**：
+- `~/my_work_space/catkin_ws/src/rtsp_publisher` → 直接挂载 `rtsp_publisher` 仓库；
+- `~/my_work_space/catkin_ws/src/prophesee-evk5-optimized-package` → 直接挂载 `prophesee-evk5-optimized-package` 仓库（`catkin build` 原生支持递归识别其中的两个 ROS 包）；
+- `~/my_work_space/jetson-event-camera-rtsp` → 存放本总仓库，并将 `~/my_work_space/scripts/` 中的公开脚本软链接指过来（私有脚本留本地不入库）。
+
+详细操作命令、凭据缓存与 VS Code 终端排错见 [docs/00_使用指南与一键脚本说明.md](./docs/00_使用指南与一键脚本说明.md) 第六章。
