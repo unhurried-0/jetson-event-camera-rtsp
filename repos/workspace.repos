@@ -1,0 +1,35 @@
+# ROS1 Noetic 精确版本锁定清单（避免上游 master 转向 ROS2 导致编译失败）
+# 推荐使用配套脚本 ./scripts/fetch_workspace_src.sh 一键拉取到 catkin_ws/src/
+repositories:
+  rtsp_publisher:
+    type: git
+    url: https://github.com/unhurried-0/rtsp_publisher.git
+    version: main
+  prophesee-evk5-optimized-package:
+    type: git
+    url: https://github.com/unhurried-0/prophesee-evk5-optimized-package.git
+    version: main
+  event_camera_msgs:
+    type: git
+    url: https://github.com/ros-event-camera/event_camera_msgs.git
+    version: 65111f9
+  event_camera_codecs:
+    type: git
+    url: https://github.com/ros-event-camera/event_camera_codecs.git
+    version: ea16bfa
+  event_camera_py:
+    type: git
+    url: https://github.com/ros-event-camera/event_camera_py.git
+    version: af175d2
+  nodelet_rosbag:
+    type: git
+    url: https://github.com/berndpfrommer/nodelet_rosbag.git
+    version: c4f6431
+  rpg_dvs_ros:
+    type: git
+    url: https://github.com/uzh-rpg/rpg_dvs_ros.git
+    version: b7fce27
+  catkin_simple:
+    type: git
+    url: https://github.com/catkin/catkin_simple.git
+    version: 0e62848

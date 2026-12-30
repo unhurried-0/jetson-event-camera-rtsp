@@ -1,0 +1,181 @@
+diff --git a/hal/cpp/samples/metavision_platform_info/metavision_platform_info.cpp b/hal/cpp/samples/metavision_platform_info/metavision_platform_info.cpp
+index 0e0b911..97186ef 100644
+--- a/hal/cpp/samples/metavision_platform_info/metavision_platform_info.cpp
++++ b/hal/cpp/samples/metavision_platform_info/metavision_platform_info.cpp
+@@ -315,7 +315,7 @@ void do_systems_diagnosis() {
+     if (do_usb_port_analysis) {
+         print_section("SYSTEM'S USB PORTS");
+ 
+-        std::vector<std::string> vendor_and_product_ids = {"04b4:00f4", "04b4:00f5", "03fd:5832"};
++        std::vector<std::string> vendor_and_product_ids = {"04b4:00f4", "04b4:00c4", "04b4:00f5", "03fd:5832"};
+ 
+         bool usb2_found           = false;
+         int nr_usb_port_found     = 0;
+diff --git a/hal_psee_plugins/apps/metavision_cx3_updater/metavision_cx3_updater.cpp b/hal_psee_plugins/apps/metavision_cx3_updater/metavision_cx3_updater.cpp
+index 9764609..4488f85 100644
+--- a/hal_psee_plugins/apps/metavision_cx3_updater/metavision_cx3_updater.cpp
++++ b/hal_psee_plugins/apps/metavision_cx3_updater/metavision_cx3_updater.cpp
+@@ -168,7 +168,8 @@ int main(int argc, char *argv[]) {
+         {"CYBOOT", std::make_pair(0x04b4, 0x00f3)},
+         {"CYFLASH", std::make_pair(0x04b4, 0x4720)},
+         {"EVK3", std::make_pair(0x04b4, 0x00f4)},
+-        {"EVK4", std::make_pair(0x04b4, 0x00f5)}};
++        {"EVK4", std::make_pair(0x04b4, 0x00f5)},
++        {"SENSING_USB3_EVS_CAMERA", std::make_pair(0x04b4, 0x00c4)}};
+     libusb_context *ctx = NULL; // a libusb session
+     int r;                      // for return values
+     ssize_t cnt;                // holding number of devices in list
+@@ -307,7 +308,7 @@ int main(int argc, char *argv[]) {
+         }
+         MV_LOG_INFO() << "Writing serial" << serial_string;
+ 
+-        if (sys_id == Metavision::SystemId::SYSTEM_EVK3_GEN41 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX636) {
++        if (sys_id == Metavision::SystemId::SYSTEM_EVK3_GEN41 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX636 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX646) {
+             MV_LOG_INFO() << Metavision::Log::no_space << "Using EEPROM address 0x" << std::hex
+                           << (eeprom_dev_addr & 0xFF) << " (CCam5 " << ccam5_board << ")";
+             I2cEeprom eeprom_handler(eeprom_dev_addr);
+@@ -328,7 +329,7 @@ int main(int argc, char *argv[]) {
+             return 1;
+         }
+     } else if (serial_read) {
+-        if (sys_id == Metavision::SystemId::SYSTEM_EVK3_GEN41 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX636) {
++        if (sys_id == Metavision::SystemId::SYSTEM_EVK3_GEN41 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX636 || sys_id == Metavision::SystemId::SYSTEM_EVK3_IMX646) {
+             MV_LOG_INFO() << Metavision::Log::no_space << "Using EEPROM address 0x" << std::hex
+                           << (eeprom_dev_addr & 0xFF) << " (CCam5 " << ccam5_board << ")";
+             I2cEeprom eeprom_handler(eeprom_dev_addr);
+diff --git a/hal_psee_plugins/lib/CMakeLists.txt b/hal_psee_plugins/lib/CMakeLists.txt
+index b94ae2b..888f480 100644
+--- a/hal_psee_plugins/lib/CMakeLists.txt
++++ b/hal_psee_plugins/lib/CMakeLists.txt
+@@ -159,7 +159,7 @@ add_dependencies(hal_plugins metavision_psee_hw_layer)
+ set(hal_psee_plugins_target_file_list)
+ 
+ set(plugin_list
+-    hal_plugin_prophesee
++    hal_plugin_sensing
+ )
+ 
+ if(POLICY CMP0095)
+@@ -228,12 +228,12 @@ endforeach()
+ 
+ foreach(object ${lib_common_obj_list})
+     # Linkage with generic hal plugin object
+-    target_sources(hal_plugin_prophesee
++    target_sources(hal_plugin_sensing
+         PRIVATE
+             $<TARGET_OBJECTS:${object}>
+     )
+ 
+-    target_link_libraries(hal_plugin_prophesee
++    target_link_libraries(hal_plugin_sensing
+         PRIVATE
+             ${object}
+     )
+diff --git a/hal_psee_plugins/src/boards/fx3/fx3_libusb_board_command.cpp b/hal_psee_plugins/src/boards/fx3/fx3_libusb_board_command.cpp
+index 57e0b0d..b3a266b 100644
+--- a/hal_psee_plugins/src/boards/fx3/fx3_libusb_board_command.cpp
++++ b/hal_psee_plugins/src/boards/fx3/fx3_libusb_board_command.cpp
+@@ -409,7 +409,7 @@ void Fx3LibUSBBoardCommand::get_ccam2_with_serial(std::shared_ptr<LibUSBContext>
+             return;
+         }
+         if ((desc.idVendor == 0x04b4) &&
+-            ((desc.idProduct == 0x00f1) || (desc.idProduct == 0x00f4) || (desc.idProduct == 0x00bc))) {
++            ((desc.idProduct == 0x00f1) || (desc.idProduct == 0x00f4) || (desc.idProduct == 0x00c4) || (desc.idProduct == 0x00bc))) {
+             try {
+                 dev_handle = std::make_shared<LibUSBDevice>(libusb_ctx, devs[i]);
+             } catch (const std::system_error &e) {
+@@ -609,7 +609,7 @@ void Fx3LibUSBBoardCommand::get_all_serial(std::shared_ptr<LibUSBContext> libusb
+             return;
+         }
+         if ((desc.idVendor == 0x04b4) &&
+-            ((desc.idProduct == 0x00f1) || (desc.idProduct == 0x00f4) || (desc.idProduct == 0x00bc))) {
++            ((desc.idProduct == 0x00f1) || (desc.idProduct == 0x00f4) || (desc.idProduct == 0x00c4) || (desc.idProduct == 0x00bc))) {
+             std::shared_ptr<LibUSBDevice> dev_handle;
+             try {
+                 dev_handle = std::make_shared<LibUSBDevice>(libusb_ctx, devs[i]);
+diff --git a/hal_psee_plugins/src/boards/rawfile/psee_raw_file_header.cpp b/hal_psee_plugins/src/boards/rawfile/psee_raw_file_header.cpp
+index 2dc1898..99bb9c9 100644
+--- a/hal_psee_plugins/src/boards/rawfile/psee_raw_file_header.cpp
++++ b/hal_psee_plugins/src/boards/rawfile/psee_raw_file_header.cpp
+@@ -213,6 +213,7 @@ void PseeRawFileHeader::check_header() {
+         {SYSTEM_EVK3_GEN41, {{4, 1, "Gen4.1"}, StreamFormat("EVT3;height=720;width=1280")}},
+         {SYSTEM_EVK2_IMX636, {{4, 2, "IMX636"}, StreamFormat("EVT3;height=720;width=1280")}},
+         {SYSTEM_EVK3_IMX636, {{4, 2, "IMX636"}, StreamFormat("EVT3;height=720;width=1280")}},
++        {SYSTEM_EVK3_IMX646, {{4, 2, "IMX646"}, StreamFormat("EVT3;height=720;width=1280")}},
+     };
+     long system_id = get_system_id();
+     auto info      = system_id_map.find(system_id);
+diff --git a/hal_psee_plugins/src/boards/treuzell/tz_libusb_board_command.cpp b/hal_psee_plugins/src/boards/treuzell/tz_libusb_board_command.cpp
+index 6a6cba3..2097640 100644
+--- a/hal_psee_plugins/src/boards/treuzell/tz_libusb_board_command.cpp
++++ b/hal_psee_plugins/src/boards/treuzell/tz_libusb_board_command.cpp
+@@ -151,7 +151,7 @@ TzLibUSBBoardCommand::TzLibUSBBoardCommand(std::shared_ptr<LibUSBContext> ctx, l
+ 
+     // Add a warning if using an Evk3/4 with a too old firmware
+     static std::unordered_set<std::string> outdated_fw_warning_map;
+-    if ((desc.idVendor == 0x04b4) && ((desc.idProduct == 0x00f4) || (desc.idProduct == 0x00f5))) {
++    if ((desc.idVendor == 0x04b4) && ((desc.idProduct == 0x00f4) || (desc.idProduct == 0x00c4) || (desc.idProduct == 0x00f5))) {
+         if (version < 0x30800) {
+             const std::string &serial = get_serial();
+             if (outdated_fw_warning_map.count(serial) == 0) {
+@@ -364,7 +364,7 @@ void TzLibUSBBoardCommand::select_board_quirks(libusb_device_descriptor &desc) {
+ 
+ void TzLibUSBBoardCommand::select_early_quirks(libusb_device_descriptor &desc) {
+     // Evk3/4
+-    if ((desc.idVendor == 0x04b4) && ((desc.idProduct == 0x00f4) || (desc.idProduct == 0x00f5))) {
++    if ((desc.idVendor == 0x04b4) && ((desc.idProduct == 0x00f4) || (desc.idProduct == 0x00c4) || (desc.idProduct == 0x00f5))) {
+         if (desc.bcdDevice < 0x0307)
+             quirks.do_not_set_config = true;
+     }
+diff --git a/hal_psee_plugins/src/plugin/CMakeLists.txt b/hal_psee_plugins/src/plugin/CMakeLists.txt
+index b1b5677..8261b3f 100644
+--- a/hal_psee_plugins/src/plugin/CMakeLists.txt
++++ b/hal_psee_plugins/src/plugin/CMakeLists.txt
+@@ -9,8 +9,8 @@
+ 
+ target_sources(metavision_psee_hw_layer_obj PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/psee_plugin.cpp)
+ 
+-target_sources(hal_plugin_prophesee PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/psee_universal.cpp)
++target_sources(hal_plugin_sensing PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/psee_universal.cpp)
+ 
+ if(HAS_V4L2)
+-    target_compile_definitions(hal_plugin_prophesee PRIVATE HAS_V4L2)
++    target_compile_definitions(hal_plugin_sensing PRIVATE HAS_V4L2)
+ endif(HAS_V4L2)
+diff --git a/hal_psee_plugins/src/plugin/psee_plugin.cpp b/hal_psee_plugins/src/plugin/psee_plugin.cpp
+index ebdbf97..e6fb176 100644
+--- a/hal_psee_plugins/src/plugin/psee_plugin.cpp
++++ b/hal_psee_plugins/src/plugin/psee_plugin.cpp
+@@ -17,7 +17,7 @@
+ namespace Metavision {
+ 
+ const std::string &get_psee_plugin_integrator_name() {
+-    static const std::string integrator("Prophesee");
++    static const std::string integrator("Sensing");
+     return integrator;
+ }
+ 
+diff --git a/hal_psee_plugins/src/plugin/psee_universal.cpp b/hal_psee_plugins/src/plugin/psee_universal.cpp
+index 1c0afc1..a3237ad 100644
+--- a/hal_psee_plugins/src/plugin/psee_universal.cpp
++++ b/hal_psee_plugins/src/plugin/psee_universal.cpp
+@@ -34,6 +34,7 @@ void initialize_plugin(void *plugin_ptr) {
+     tz_cam_discovery->add_usb_id(0x03fd, 0x5832, 0x0);
+     tz_cam_discovery->add_usb_id(0x04b4, 0x00f4, 0x19);
+     tz_cam_discovery->add_usb_id(0x04b4, 0x00f5, 0x19);
++    tz_cam_discovery->add_usb_id(0x04b4, 0x00c4, 0x19);
+ 
+     // Register live camera discoveries
+     auto &fx3_disc = plugin.add_camera_discovery(std::make_unique<Fx3CameraDiscovery>());
+diff --git a/sdk/modules/driver/cpp/samples/metavision_viewer_android/app/src/main/res/xml/device_filter.xml b/sdk/modules/driver/cpp/samples/metavision_viewer_android/app/src/main/res/xml/device_filter.xml
+index 034c96e..183d307 100644
+--- a/sdk/modules/driver/cpp/samples/metavision_viewer_android/app/src/main/res/xml/device_filter.xml
++++ b/sdk/modules/driver/cpp/samples/metavision_viewer_android/app/src/main/res/xml/device_filter.xml
+@@ -2,5 +2,6 @@
+ <resources>
+     <usb-device vendor-id="04b4" product-id="00f1"  />
+     <usb-device vendor-id="04b4" product-id="00f4"  />
++    <usb-device vendor-id="04b4" product-id="00c4"  />
+     <usb-device vendor-id="04b4" product-id="00f3"  />
+ </resources>
+\ No newline at end of file

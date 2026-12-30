@@ -1,0 +1,13 @@
+diff --git a/davis_ros_driver/src/driver.cpp b/davis_ros_driver/src/driver.cpp
+index c92c6af..58e551c 100644
+--- a/davis_ros_driver/src/driver.cpp
++++ b/davis_ros_driver/src/driver.cpp
+@@ -858,7 +858,7 @@ int DavisRosDriver::computeNewExposure(const std::vector<uint8_t>& img_data, con
+ {
+     const float desired_intensity = static_cast<float>(current_config_.autoexposure_desired_intensity);
+     static constexpr int min_exposure = 10;
+-    static constexpr int max_exposure = 25000;
++    static constexpr int max_exposure = 100000;
+     static constexpr float proportion_to_cut = 0.25f;
+ 
+     const float current_intensity = trim_mean(img_data, proportion_to_cut);

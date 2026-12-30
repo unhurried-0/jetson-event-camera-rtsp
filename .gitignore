@@ -1,0 +1,11 @@
+build/
+devel/
+install/
+logs/
+backups/
+*.bag
+*.raw
+*.log
+*~
+.DS_Store
+.vscode/
